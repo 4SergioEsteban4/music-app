@@ -27,6 +27,8 @@ import { WordSheet } from './components/WordSheet'
 import { IconBook, IconHome, IconLibrary, IconList, IconSettings } from './icons'
 import type { CollectionRef } from './nav'
 import type { Track, WordTap } from './types'
+import { parseThemes, themeVars } from './extensions/themes'
+import { Loader } from './components/Loader'
 import './App.css'
 
 type Tab = 'home' | 'library' | 'playlists' | 'words' | 'settings'
@@ -80,6 +82,8 @@ function Shell() {
     for (const v of ['--bg', '--bg-rgb', '--panel', '--raise', '--line', '--text', '--muted', '--accent', '--accent-ink', '--good']) {
       root.removeProperty(v)
     }
+    const custom = parseThemes(settings.customThemes).find((t) => t.id === settings.theme)
+    if (custom) for (const [k, v] of Object.entries(themeVars(custom))) root.setProperty(k, v)
     const hsl = parseHsl(trackColor)
     if (settings.songPalette && hsl) {
       // toda la paleta toma el matiz de la portada de la canción
@@ -91,7 +95,7 @@ function Shell() {
       root.setProperty('--accent', settings.accentColor)
       root.setProperty('--accent-ink', inkFor(settings.accentColor))
     }
-  }, [settings.dynamicAccent, settings.songPalette, settings.accentColor, trackColor])
+  }, [settings.dynamicAccent, settings.songPalette, settings.accentColor, settings.theme, settings.customThemes, trackColor])
   const visibleTabs = TABS.filter((t) => t.id !== 'words' || learning)
 
   // Si se apaga el modo aprendizaje estando en Palabras, volver a Ajustes
@@ -201,7 +205,7 @@ function Shell() {
   const openMenu = useCallback((track: Track, playlistId?: number) => setMenu({ track, playlistId }), [])
 
   if (lib.status === 'loading') {
-    return <div className="center">Preparando tu biblioteca…</div>
+    return <Loader />
   }
   if (lib.status === 'error') {
     return (

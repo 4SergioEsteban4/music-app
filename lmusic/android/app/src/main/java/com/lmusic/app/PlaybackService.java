@@ -21,6 +21,9 @@ public class PlaybackService extends MediaSessionService {
 
     private MediaSession session;
 
+    /** El reproductor, para que la app pueda abrir el ecualizador del sistema con el id de audio correcto. */
+    public static volatile ExoPlayer exo;
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -39,6 +42,7 @@ public class PlaybackService extends MediaSessionService {
                 .setHandleAudioBecomingNoisy(true) // pausa al desconectar los audífonos
                 .build();
 
+        exo = player;
         MediaSession.Builder builder = new MediaSession.Builder(this, player);
 
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
@@ -69,6 +73,7 @@ public class PlaybackService extends MediaSessionService {
 
     @Override
     public void onDestroy() {
+        exo = null;
         if (session != null) {
             session.getPlayer().release();
             session.release();

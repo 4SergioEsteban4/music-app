@@ -1,4 +1,4 @@
-import { useSettings } from '../state/settings'
+import { ANIMATION_DEFAULTS, useSettings } from '../state/settings'
 import { Picker, Toggle } from './ui'
 import type { PickOption } from './ui'
 import { AUTO_OPTION, LYRIC_ANIMS, LYRIC_FONTS, LYRIC_FX, LYRIC_STYLES } from '../themes'
@@ -42,6 +42,9 @@ export function LyricSettingsSheet({ onClose }: { onClose: () => void }) {
           <input type="range" min={70} max={200} step={5} value={settings.lyricSize} onChange={(e) => update({ lyricSize: Number(e.target.value) })} />
         </label>
         <div className="rhythm-row end">
+          <button className="chip" onClick={() => update(ANIMATION_DEFAULTS)}>
+            Restablecer animaciones
+          </button>
           <button className="chip solid" onClick={onClose}>
             Listo
           </button>

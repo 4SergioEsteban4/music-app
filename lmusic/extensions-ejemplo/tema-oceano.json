@@ -1,0 +1,15 @@
+{
+  "type": "theme",
+  "name": "Océano",
+  "colors": {
+    "bg": "#07151c",
+    "panel": "#0d222c",
+    "raise": "#14313e",
+    "line": "#1f4556",
+    "text": "#e8f6fb",
+    "muted": "#8fb4c2",
+    "accent": "#2ec4ff",
+    "accent-ink": "#04121a",
+    "good": "#4cd964"
+  }
+}

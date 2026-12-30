@@ -10,12 +10,20 @@ interface RowProps {
   playing: boolean
   onPlay: () => void
   onMenu: () => void
+  selecting?: boolean
+  selected?: boolean
+  onToggle?: () => void
 }
 
-function TrackRow({ track, active, playing, onPlay, onMenu }: RowProps) {
+function TrackRow({ track, active, playing, onPlay, onMenu, selecting, selected, onToggle }: RowProps) {
   return (
-    <div className={`row${active ? ' active' : ''}`}>
-      <button className="row-main" onClick={onPlay}>
+    <div className={`row${active ? ' active' : ''}${selected ? ' selected' : ''}`}>
+      <button className="row-main" onClick={selecting ? onToggle : onPlay}>
+        {selecting && (
+          <span className={`sel-box${selected ? ' on' : ''}`} aria-hidden="true">
+            {selected ? '✓' : ''}
+          </span>
+        )}
         <Cover track={track} size={48} />
         <span className="row-text">
           <span className="row-title">{track.title}</span>
@@ -31,9 +39,11 @@ function TrackRow({ track, active, playing, onPlay, onMenu }: RowProps) {
         )}
         <span className="row-time">{fmtTime(track.durationMs)}</span>
       </button>
-      <button className="icon-btn" onClick={onMenu} aria-label="Más opciones">
-        <IconMore size={20} />
-      </button>
+      {!selecting && (
+        <button className="icon-btn" onClick={onMenu} aria-label="Más opciones">
+          <IconMore size={20} />
+        </button>
+      )}
     </div>
   )
 }
@@ -46,12 +56,16 @@ interface Props {
   onMenu: (t: Track) => void
   /** cambia cuando hay que volver a empezar la paginación (búsqueda, orden…) */
   resetKey?: string
+  /** modo selección: tocar una canción la marca en vez de reproducirla */
+  selecting?: boolean
+  selected?: Set<number>
+  onToggle?: (id: number) => void
 }
 
 const STEP = 120
 
 /** Lista paginada: pinta por tandas para que miles de canciones no frenen un teléfono modesto. */
-export function TrackList({ tracks, activeId, playing, onPlay, onMenu, resetKey }: Props) {
+export function TrackList({ tracks, activeId, playing, onPlay, onMenu, resetKey, selecting, selected, onToggle }: Props) {
   const [limit, setLimit] = useState(STEP)
   const sentinel = useRef<HTMLDivElement>(null)
 
@@ -83,6 +97,9 @@ export function TrackList({ tracks, activeId, playing, onPlay, onMenu, resetKey 
           playing={playing}
           onPlay={() => onPlay(i)}
           onMenu={() => onMenu(t)}
+          selecting={selecting}
+          selected={selected?.has(t.id)}
+          onToggle={() => onToggle?.(t.id)}
         />
       ))}
       {limit < tracks.length && <div ref={sentinel} className="sentinel" />}

@@ -80,7 +80,10 @@ export interface LMusicPlugin {
   removeCustomCover(o: { ids: number[] }): Promise<void>
   setLoop(o: { startMs: number; endMs: number }): Promise<void>
   clearLoop(): Promise<void>
-  saveBackup(o: { name: string; text: string }): Promise<{ path: string }>
+  /** Quita la voz en tiempo real. */
+  /** Cambia el volumen poco a poco (0 a 1). */
+  fade(o: { to: number; ms: number }): Promise<void>
+  saveBackup(o: { name: string; text: string }): Promise<{ path: string; uri?: string }>
   writeTags(o: { items: TagItem[]; skipPrompt?: boolean; keepOriginal?: boolean }): Promise<TagResult>
   restoreOriginals(o: { items: { id: number; uri: string }[]; skipPrompt?: boolean }): Promise<TagResult>
   /** Pide permiso del sistema una sola vez para todos estos archivos. */
@@ -88,6 +91,12 @@ export interface LMusicPlugin {
   /** Borra los archivos del teléfono (el sistema pide confirmar). */
   deleteTracks(o: { items: { id: number; uri: string }[] }): Promise<{ ok: number }>
   moveQueueItem(o: { from: number; to: number }): Promise<void>
+  /** Agrega canciones a la cola: justo después de la que suena (next) o al final. */
+  enqueue(o: { tracks: { id: number; uri: string; title: string; artist: string; album: string }[]; next: boolean }): Promise<void>
+  /** Abre el menú de compartir de Android con estos archivos. */
+  shareUris(o: { uris: string[]; mime?: string }): Promise<void>
+  /** Abre el ecualizador del sistema para el audio de la app. */
+  openEqualizer(): Promise<void>
   /** Volumen de la canción en tramos (para sugerir el momento más intenso). */
   analyzeEnergy(o: { uri: string; durationMs: number }): Promise<{ stepMs: number; values: number[] }>
   /** Borra las copias de los originales guardadas por la app. */

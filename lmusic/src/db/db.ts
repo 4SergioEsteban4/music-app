@@ -137,6 +137,10 @@ async function doOpen(): Promise<void> {
   } catch {
     // ya existe
   }
+  // Tiempo escuchado por día (música ahora; radio y videos después)
+  await db.execute(
+    'CREATE TABLE IF NOT EXISTS listen_log (kind TEXT NOT NULL, ref TEXT NOT NULL, day TEXT NOT NULL, ms INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (kind, ref, day))',
+  )
   // Explicación de la IA guardada junto a cada contexto de una palabra
   try {
     await db.execute("ALTER TABLE word_contexts ADD COLUMN ai_note TEXT NOT NULL DEFAULT ''")
@@ -756,4 +760,30 @@ export async function dbSetPrimeStars(id: number, stars: number): Promise<void> 
 
 export async function dbDeletePrime(id: number): Promise<void> {
   await conn().run('DELETE FROM prime_moments WHERE id = ?', [id])
+}
+
+export async function dbAddListen(kind: string, ref: string, day: string, ms: number): Promise<void> {
+  await conn().run(
+    'INSERT INTO listen_log(kind,ref,day,ms) VALUES(?,?,?,?) ON CONFLICT(kind,ref,day) DO UPDATE SET ms = ms + excluded.ms',
+    [kind, ref, day, ms],
+  )
+}
+
+/** Milisegundos escuchados por tipo: en total, desde `weekFrom` y en `today`. */
+export async function dbListenTotals(weekFrom: string, today: string): Promise<{ kind: string; total: number; week: number; today: number }[]> {
+  const res = await conn().query(
+    'SELECT kind, SUM(ms) AS total, SUM(CASE WHEN day >= ? THEN ms ELSE 0 END) AS week, SUM(CASE WHEN day = ? THEN ms ELSE 0 END) AS today FROM listen_log GROUP BY kind',
+    [weekFrom, today],
+  )
+  return ((res.values ?? []) as { kind: string; total: number; week: number; today: number }[]).map((r) => ({
+    kind: r.kind,
+    total: r.total ?? 0,
+    week: r.week ?? 0,
+    today: r.today ?? 0,
+  }))
+}
+
+export async function dbListenByRef(kind: string): Promise<{ ref: string; ms: number }[]> {
+  const res = await conn().query('SELECT ref, SUM(ms) AS ms FROM listen_log WHERE kind = ? GROUP BY ref ORDER BY ms DESC LIMIT 500', [kind])
+  return ((res.values ?? []) as { ref: string; ms: number }[]).map((r) => ({ ref: r.ref, ms: r.ms ?? 0 }))
 }

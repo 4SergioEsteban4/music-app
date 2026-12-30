@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { PluginListenerHandle } from '@capacitor/core'
 import type { RepeatMode, Track } from '../types'
 import { LMusic } from '../native/lmusic'
+import { addListen } from '../stats/listen'
 import type { NativeState } from '../native/lmusic'
 import { useLibrary } from './library'
 import { resetLoopState } from '../audio/loop'
@@ -18,6 +19,8 @@ interface PlayerValue {
   playQueue: (tracks: Track[], index?: number, shuffle?: boolean) => Promise<void>
   /** Cambia de lugar una canción de la cola (sin cortar la reproducción). */
   moveInQueue: (from: number, to: number) => Promise<void>
+  /** Agrega canciones a la cola: después de la que suena (next) o al final. */
+  enqueue: (tracks: Track[], next: boolean) => Promise<void>
   toggle: () => Promise<void>
   next: () => Promise<void>
   previous: () => Promise<void>
@@ -57,6 +60,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [lastError, setLastError] = useState<string | null>(null)
 
   const currentIdRef = useRef<number | null>(null)
+  const queueIdsRef = useRef<number[]>([])
+  queueIdsRef.current = queueIds
+  const lastTick = useRef<{ id: number; pos: number } | null>(null)
   const countedRef = useRef(false)
   const recordPlayRef = useRef(recordPlay)
   recordPlayRef.current = recordPlay
@@ -93,6 +99,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         await LMusic.addListener('progress', (p) => {
           setProgress({ positionMs: p.positionMs, durationMs: p.durationMs })
           const id = currentIdRef.current
+          // tiempo realmente escuchado (para el perfil): se suma lo que avanza entre avisos, sin contar saltos
+          if (id !== null) {
+            const prev = lastTick.current
+            if (prev && prev.id === id) {
+              const d = p.positionMs - prev.pos
+              if (d > 0 && d < 3000) addListen('music', String(id), d)
+            }
+            lastTick.current = { id, pos: p.positionMs }
+          }
           if (id !== null && !countedRef.current && p.positionMs >= Math.min(30000, p.durationMs / 2)) {
             countedRef.current = true
             void recordPlayRef.current(id)
@@ -136,6 +151,29 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       play: true,
     })
   }, [])
+
+  const enqueue = useCallback(
+    async (tracks: Track[], next: boolean) => {
+      if (!tracks.length) return
+      const ids = queueIdsRef.current
+      if (ids.length === 0) {
+        await playQueue(tracks, 0, false)
+        return
+      }
+      const cur = currentIdRef.current
+      const at = next ? Math.min(ids.length, Math.max(0, cur !== null ? ids.indexOf(cur) + 1 : 0)) : ids.length
+      setQueueIds((q) => {
+        const n = q.slice()
+        n.splice(at, 0, ...tracks.map((t) => t.id))
+        return n
+      })
+      await LMusic.enqueue({
+        tracks: tracks.map((t) => ({ id: t.id, uri: t.uri, title: t.title, artist: t.artist, album: t.album })),
+        next,
+      })
+    },
+    [playQueue],
+  )
 
   const moveInQueue = useCallback(async (from: number, to: number) => {
     if (from === to) return
@@ -194,6 +232,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       lastError,
       playQueue,
       moveInQueue,
+      enqueue,
       toggle,
       next,
       previous,
@@ -213,6 +252,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       lastError,
       playQueue,
       moveInQueue,
+      enqueue,
       toggle,
       next,
       previous,

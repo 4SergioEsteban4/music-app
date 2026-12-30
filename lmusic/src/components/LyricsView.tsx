@@ -16,7 +16,6 @@ import { activeLineIndex, parseLrc } from '../lyrics/lrc'
 import { artistOf } from '../utils'
 import { normWord, splitWords } from '../learn/words'
 import { useSettings } from '../state/settings'
-import { useClock } from '../visual/clock'
 import { LyricsMenu } from './LyricsMenu'
 import { clearTranslation, translateSong } from '../lyrics/translate'
 
@@ -37,7 +36,6 @@ function Words({
   learning,
   saved,
   onWord,
-  karaoke = false,
   seekMode = false,
   bloody = false,
 }: {
@@ -46,19 +44,18 @@ function Words({
   learning: boolean
   saved: SavedMap
   onWord: (w: WordHit) => void
-  karaoke?: boolean
   seekMode?: boolean
   /** con el efecto de sangre cada palabra va en su propio span para que de ahí escurra */
   bloody?: boolean
 }) {
-  if (!learning && !karaoke && !bloody) return <>{text}</>
+  if (!learning && !bloody) return <>{text}</>
   return (
     <>
       {splitWords(text).map((p, i) => {
         if (!p.isWord) return p.text
         const w = normWord(p.text)
         const st = learning ? saved.get(w) : undefined
-        const cls = `${learning ? 'w' : ''}${st ? ` ${st}` : ''}${karaoke ? ' kw' : ''}${bloody ? ' bw' : ''}`.trim()
+        const cls = `${learning ? 'w' : ''}${st ? ` ${st}` : ''}${bloody ? ' bw' : ''}`.trim()
         return (
           <span
             key={i}
@@ -183,7 +180,6 @@ export function LyricsView({ track, learning, saved, onWord, onEdit, menuOpen, o
   const { positionMs } = useProgress()
   const { seek, isPlaying } = usePlayer()
   const { settings, update } = useSettings()
-  const clock = useClock()
   const seekMode = settings.tapMode === 'seek'
   const { info: audioInfo } = useAudioInfo(track)
   const look = resolveLook(settings, track.genre, audioInfo?.bpm ?? 0)
@@ -209,8 +205,6 @@ export function LyricsView({ track, learning, saved, onWord, onEdit, menuOpen, o
   const idx = lines.length ? activeLineIndex(lines, positionMs + offset + LOOKAHEAD_MS) : -1
   const idxRef = useRef(idx)
   idxRef.current = idx
-  const offsetRef = useRef(offset)
-  offsetRef.current = offset
 
   // Al cambiar de canción, volver arriba
   useEffect(() => {
@@ -226,50 +220,6 @@ export function LyricsView({ track, learning, saved, onWord, onEdit, menuOpen, o
     if (!box || !el) return
     box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2, behavior: 'smooth' })
   }, [idx, cine, detached])
-
-  // Karaoke: cada palabra de la línea activa se llena en su propio momento (estimado por su largo)
-  useEffect(() => {
-    if (style !== 'karaoke' || !lines.length) return
-    let raf = 0
-    let last = 0
-    let plan: { idx: number; starts: number[]; ends: number[] } | null = null
-    const loop = (t: number) => {
-      raf = requestAnimationFrame(loop)
-      if (t - last < 33) return
-      last = t
-      const i = idxRef.current
-      const el = lineRefs.current[i]
-      if (!el || i < 0) return
-      const spans = el.querySelectorAll<HTMLElement>('.kw')
-      if (!spans.length) return
-      if (!plan || plan.idx !== i || plan.starts.length !== spans.length) {
-        const l = lines[i]
-        const next = lines[i + 1]
-        const lineDur = Math.max(500, (next ? next.timeMs : l.timeMs + 5000) - l.timeMs)
-        const sing = Math.min(lineDur * 0.92, spans.length * 550 + 500)
-        const weights = Array.from(spans, (sp) => (sp.textContent ?? '').length + 2)
-        const total = weights.reduce((a, b) => a + b, 0)
-        const starts: number[] = []
-        const ends: number[] = []
-        let acc = 0
-        for (const w of weights) {
-          starts.push(l.timeMs + (sing * acc) / total)
-          acc += w
-          ends.push(l.timeMs + (sing * acc) / total)
-        }
-        plan = { idx: i, starts, ends }
-      }
-      const pos = clock() + offsetRef.current + LOOKAHEAD_MS
-      spans.forEach((sp, j) => {
-        const a = plan!.starts[j]
-        const b = plan!.ends[j]
-        const f = Math.min(1, Math.max(0, (pos - a) / Math.max(60, b - a)))
-        sp.style.setProperty('--wf', `${(f * 100).toFixed(1)}%`)
-      })
-    }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [style, lines, clock])
 
   const scrollToActive = (smooth: boolean) => {
     const box = boxRef.current
@@ -562,7 +512,6 @@ export function LyricsView({ track, learning, saved, onWord, onEdit, menuOpen, o
                       learning={learning}
                       saved={saved}
                       onWord={onWord}
-                      karaoke={style === 'karaoke' && i === idx}
                       seekMode={seekMode}
                     />
                   ) : (

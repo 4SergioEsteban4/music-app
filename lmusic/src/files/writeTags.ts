@@ -5,7 +5,7 @@ import type { TagItem, TagResult } from '../native/lmusic'
 
 async function coverBase64(track: Track): Promise<string | undefined> {
   try {
-    const r = await LMusic.getCover({ id: track.id, uri: track.uri, size: 500 })
+    const r = await LMusic.getCover({ id: track.id, uri: track.uri, size: 720 })
     if (!r.path) return undefined
     const res = await fetch(Capacitor.convertFileSrc('file://' + r.path))
     const blob = await res.blob()

@@ -1231,7 +1231,7 @@
 
 /* ---------- ritmo ---------- */
 .now-bg {
-  transform: scale(calc(1.15 + var(--beat, 0) * 0.05));
+  /* ANTI-LAG: el fondo borroso ya no late. Mover una capa a pantalla completa con blur es caro. */
   will-change: transform;
 }
 
@@ -1252,10 +1252,11 @@
 
 .cover-glow {
   position: absolute;
-  inset: 6%;
+  inset: -14%;
   z-index: -1;
-  background: var(--tint);
-  filter: blur(36px);
+  /* ANTI-LAG: un degradado se ve como el brillo anterior, sin usar filter: blur() */
+  background: radial-gradient(closest-side, var(--tint) 45%, transparent);
+  will-change: transform, opacity;
   opacity: calc(0.2 + var(--beat, 0) * 0.4);
   transform: scale(calc(1 + var(--beat, 0) * 0.12));
 }
@@ -1278,7 +1279,7 @@
 }
 
 .style-classic .lyric-line.on {
-  text-shadow: 0 0 calc(16px + var(--beat, 0) * 26px) var(--tint);
+  text-shadow: 0 0 22px var(--tint); /* ANTI-LAG: sombra fija, no se repinta en cada latido */
 }
 
 .style-text .lyric-line {
@@ -1300,19 +1301,7 @@
   color: var(--accent);
 }
 
-.style-karaoke .lyric-line.on {
-  opacity: 1;
-  text-shadow: none;
-}
 
-/* Karaoke: cada palabra se llena sola, así el salto de renglón no mezcla palabras */
-.style-karaoke .lyric-line.on .kw {
-  background-image: linear-gradient(90deg, var(--tint) var(--wf, 0%), rgba(255, 255, 255, 0.5) var(--wf, 0%));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
 
 .lyrics-box.no-scroll {
   display: flex;
@@ -1358,7 +1347,7 @@
 
 .style-epic .cine-beat {
   transform: scale(calc(1 + var(--beat, 0) * 0.06));
-  text-shadow: 0 0 calc(18px + var(--beat, 0) * 42px) var(--tint);
+  text-shadow: 0 0 28px var(--tint); /* ANTI-LAG: sombra fija; el latido lo da el scale */
 }
 
 @keyframes cineIn {
@@ -3067,3 +3056,221 @@
     radial-gradient(circle at 52% 6%, #000 0 2.5px, #7a5330 3px 5px, transparent 5.5px);
   animation: outlawBang 0.35s ease-out 1 both;
 }
+
+/* ======================================================================
+   Biblioteca: menú, selección, nube; perfil
+   ====================================================================== */
+.lib-menu-wrap {
+  position: relative;
+}
+.lib-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 260px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+}
+.lib-menu button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  text-align: left;
+  font-weight: 600;
+}
+.lib-menu button:active {
+  background: var(--raise);
+}
+.lib-menu svg {
+  color: var(--muted);
+}
+.sort-dir {
+  color: var(--accent);
+  font-weight: 800;
+}
+.seg-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.seg-scroll button {
+  flex: 1 0 auto;
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+.sel-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 800;
+}
+.sel-box.on {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.row.selected {
+  background: var(--raise);
+}
+.sel-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  padding: 10px 12px calc(var(--safe-bottom) + 10px);
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
+}
+.sel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.sel-actions {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sel-actions .chip {
+  flex: none;
+}
+.chip.danger {
+  color: #ff6b6b;
+  border-color: #ff6b6b;
+}
+
+.cloud {
+  padding: 8px 16px 24px;
+}
+.cloud-card {
+  margin-bottom: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+.cloud-card.soon {
+  opacity: 0.7;
+}
+.cloud-card h3 {
+  margin: 0 0 6px;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.profile-card {
+  padding: 12px 8px;
+  border-radius: 16px;
+  background: var(--raise);
+  text-align: center;
+}
+.profile-card strong {
+  display: block;
+  font-size: 20px;
+  color: var(--accent);
+}
+.profile-card small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.top-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.top-row .row-text {
+  flex: 1;
+  min-width: 0;
+}
+.top-n {
+  width: 22px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.top-count {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+
+/* botones pegados a los 3 puntos */
+.now-top-actions {
+  display: flex;
+  align-items: center;
+}
+
+/* los botones miden según su texto */
+.now .now-extra .chip:not(.mini) {
+  flex: 1 1 auto; /* cada botón mide según su texto */
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+
+
+/* el brillo de la portada es solo decorativo: no debe atrapar los toques de los botones cercanos */
+.cover-glow {
+  pointer-events: none;
+}
+/* la barra de arriba (atrás y 3 puntos) siempre queda encima */
+.now .now-top {
+  position: relative;
+  z-index: 3;
+}
+
+/* solo letra */
+.now-lyrics { position: relative; }
+.focus-toggle { position: absolute; top: 0; right: 8px; z-index: 6; opacity: 0.85; }
+.now[data-focus] > .now-top,
+.now[data-focus] > .now-info,
+.now[data-focus] > .seek,
+.now[data-focus] > .controls,
+.now[data-focus] > .now-extra { display: none; }
+
+/* vistas de la biblioteca */
+.view-row { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; margin: 6px 0 10px; }
+.lib-view.grid, .lib-view.big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.lib-view.big { grid-template-columns: 1fr; }
+.lib-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; }
+.lib-card > :first-child { width: 100% !important; height: auto !important; aspect-ratio: 1; border-radius: 12px; }
+.lib-view.big .lib-card > :first-child { aspect-ratio: 16 / 9; object-fit: cover; }
+.lib-card .row-title, .lib-card .row-sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lib-view.compact .group-row { padding-top: 6px; padding-bottom: 6px; }
+
+.loader { flex-direction: column; gap: 10px; }
+.eq-load { display: flex; align-items: center; justify-content: center; gap: 5px; height: 150px; }
+.eq-load i { width: 7px; border-radius: 8px; background: var(--accent); box-shadow: 0 0 14px var(--accent); animation: eq-load 0.9s ease-in-out infinite alternate; }
+@keyframes eq-load { from { transform: scaleY(0.12); opacity: 0.45; } to { transform: scaleY(1); opacity: 1; } }
+.car { display: flex; flex-direction: column; align-items: center; gap: 6px; overflow: hidden; }
+.car-stage { position: relative; width: 100%; height: 260px; perspective: 900px; transform-style: preserve-3d; touch-action: pan-y; }
+.car-item { position: absolute; left: calc(50% - 90px); top: 30px; width: 180px; height: 180px; padding: 0; border: 0; background: none; backface-visibility: hidden; transition: transform 0.18s; }
+.car-item > * { width: 100% !important; height: 100% !important; border-radius: 16px; pointer-events: none; }
+.word-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.word-list[hidden] { display: none; }
+.word-list > * { animation: rise-in 0.3s both; }
+.deck-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 6px 0; }
+.deck { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 120px; border-radius: 18px; border: 1px solid var(--accent); background: var(--panel); color: var(--text); box-shadow: 5px 5px 0 var(--raise); animation: rise-in 0.35s both; }
+.deck b { font-size: 2rem; color: var(--accent); }
+.deck:active { transform: scale(0.95); }
+.deck-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; width: 100%; min-height: 220px; margin: 10px 0; border-radius: 22px; border: 2px solid var(--accent); background: var(--raise); color: var(--text); touch-action: none; }
+.deck-face { font-size: 1.8rem; font-weight: 700; animation: flip-in 0.25s; }
+@keyframes flip-in { from { transform: rotateY(90deg); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px); } }

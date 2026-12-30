@@ -26,6 +26,7 @@ import { THEMES } from '../themes'
 import { usePlayer, useProgress } from '../state/player'
 import { useLibrary } from '../state/library'
 import { Cover } from './Cover'
+import { CoverFxSheet } from './CoverFxSheet'
 import {
   IconDown,
   IconHeart,
@@ -93,6 +94,9 @@ export function NowPlaying({
   const [lyricsMenuOpen, setLyricsMenuOpen] = useState(false)
   const [sheet, setSheet] = useState<'lyricset' | 'sleep' | 'speed' | 'queue' | 'drive' | null>(null)
   const hasTrack = !!t
+  const [coverFxOpen, setCoverFxOpen] = useState(false)
+  // solo letra: oculta la barra de arriba y todos los controles
+  const [focus, setFocus] = useState(false)
   // Star mode "al instante": se enciende con la ★ y se apaga solo al cambiar de canción
   const starOn = useStar()
   const tid = t?.id
@@ -168,7 +172,7 @@ export function NowPlaying({
   }
 
   return (
-    <div className="now" role="dialog" aria-label="Reproduciendo" style={nowStyle} ref={nowRef}>
+    <div className="now" role="dialog" aria-label="Reproduciendo" style={nowStyle} ref={nowRef} data-focus={focus && lyricsOpen ? '' : undefined}>
       <BeatDriver rootRef={nowRef} info={info} genre={t.genre} enabled={settings.beatFx && saver < 3} />
       <PrimeDriver
         rootRef={nowRef}
@@ -187,15 +191,25 @@ export function NowPlaying({
           <IconDown size={26} />
         </button>
         <span className="now-top-title">Reproduciendo</span>
+        <div className="now-top-actions">
         <button className="icon-btn" onClick={() => (lyricsOpen ? setLyricsMenuOpen(true) : setMenuOpen(true))} aria-label="Más opciones">
           <span key={lyricsOpen ? 'lyr' : 'alb'} className="dots-pop">
             <IconMore size={22} />
           </span>
         </button>
+        </div>
       </div>
 
       {lyricsOpen ? (
         <div className="now-lyrics">
+          <button
+            className="chip mini focus-toggle"
+            onClick={() => setFocus(!focus)}
+            aria-label={focus ? 'Mostrar controles' : 'Ver solo la letra'}
+            aria-pressed={focus}
+          >
+            {focus ? '▲ Controles' : '▼ Solo letra'}
+          </button>
           <LyricsView
             track={t}
             learning={settings.learningMode}
@@ -212,7 +226,7 @@ export function NowPlaying({
         </div>
       ) : (
         <div className="now-cover">
-          <button className="cover-btn" onClick={() => setViewerOpen(true)} aria-label="Ver portada completa">
+          <button className="cover-btn" onClick={() => setCoverFxOpen(true)} aria-label="Animaciones de la portada">
             <span className="cover-glow" />
             <Cover track={t} size={Math.min(window.innerWidth - 64, 360)} />
           </button>
@@ -305,6 +319,15 @@ export function NowPlaying({
         )}
       </div>
 
+      {coverFxOpen && (
+        <CoverFxSheet
+          onClose={() => setCoverFxOpen(false)}
+          onView={() => {
+            setCoverFxOpen(false)
+            setViewerOpen(true)
+          }}
+        />
+      )}
       {primeOpen && <PrimeSheet track={t} onClose={() => setPrimeOpen(false)} />}
       {rhythmOpen && <RhythmSheet track={t} info={info} onClose={() => setRhythmOpen(false)} />}
       {menuOpen && (

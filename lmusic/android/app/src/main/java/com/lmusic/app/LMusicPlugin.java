@@ -1165,6 +1165,46 @@ public class LMusicPlugin extends Plugin {
     }
 
     /** Repite un tramo de la canción actual (bucle A-B o "repetir esta línea"). */
+    /* ------------------------------------------------------------------ */
+    /* Volumen suave                                                        */
+    /* ------------------------------------------------------------------ */
+
+    private int fadeId = 0; // un fundido nuevo cancela el anterior
+
+    /** Sube o baja el volumen poco a poco; responde cuando termina. */
+    @PluginMethod
+    public void fade(final PluginCall call) {
+        final float to = Math.max(0f, Math.min(1f, call.getFloat("to", 1f)));
+        final long ms = Math.max(0L, longArg(call, "ms", 500L));
+        main.post(() -> {
+            connectController();
+            controllerFuture.addListener(() -> {
+                if (controller == null) {
+                    call.reject("El reproductor no está listo");
+                    return;
+                }
+                final int mine = ++fadeId;
+                final float from = controller.getVolume();
+                final int steps = (int) Math.max(1L, ms / 30L);
+                main.post(new Runnable() {
+                    int i = 0;
+
+                    @Override
+                    public void run() {
+                        if (mine != fadeId || controller == null) {
+                            call.resolve();
+                            return;
+                        }
+                        i++;
+                        controller.setVolume(from + (to - from) * i / steps);
+                        if (i < steps) main.postDelayed(this, 30);
+                        else call.resolve();
+                    }
+                });
+            }, ContextCompat.getMainExecutor(getContext()));
+        });
+    }
+
     @PluginMethod
     public void setLoop(final PluginCall call) {
         final long start = longArg(call, "startMs", 0L);
@@ -1221,6 +1261,7 @@ public class LMusicPlugin extends Plugin {
                         os.write(bytes);
                     }
                     res.put("path", "Descargas/LMusic/" + name);
+                    res.put("uri", uri.toString());
                 } else {
                     File dir = getContext().getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
                     if (dir == null) dir = getContext().getFilesDir();
@@ -1416,6 +1457,22 @@ public class LMusicPlugin extends Plugin {
         });
     }
 
+    /** Borra la portada en caché y avisa a Android para que otros reproductores vean el cambio. */
+    private void refreshFile(long id, Uri uri) {
+        File dir = new File(getContext().getCacheDir(), "covers3");
+        for (String name : new String[] { id + "_160.jpg", id + "_720.jpg", id + "_2048.jpg", id + ".none" }) {
+            //noinspection ResultOfMethodCallIgnored
+            new File(dir, name).delete();
+        }
+        try (Cursor c = getContext().getContentResolver().query(uri, new String[] { MediaStore.MediaColumns.DATA }, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) {
+                android.media.MediaScannerConnection.scanFile(getContext(), new String[] { c.getString(0) }, new String[] { "audio/mpeg" }, null);
+            }
+        } catch (Exception ignored) {
+            // el sistema lo verá en el próximo escaneo
+        }
+    }
+
     @PluginMethod
     public void writeTags(final PluginCall call) {
         final JSArray items = call.getArray("items");
@@ -1466,6 +1523,11 @@ public class LMusicPlugin extends Plugin {
                         backup.delete();
                     }
 
+                    // solo mp3: escribir ID3 en un m4a u otro formato dañaría el archivo
+                    boolean id3 = src.length > 3 && src[0] == 'I' && src[1] == 'D' && src[2] == '3';
+                    boolean mpeg = src.length > 2 && (src[0] & 0xff) == 0xff && (src[1] & 0xe0) == 0xe0 && (src[1] & 0x06) != 0;
+                    if (!id3 && !mpeg) throw new IOException("Solo se puede escribir en archivos mp3");
+
                     byte[] out = rebuildMp3(src, it.optString("title"), it.optString("artist"), it.optString("album"),
                             it.optString("genre"), it.optInt("trackNo", 0), cover);
                     if (out.length < src.length / 2) throw new IOException("Resultado inesperado; no se modificó");
@@ -1491,6 +1553,7 @@ public class LMusicPlugin extends Plugin {
                     } catch (Exception ignored) {
                         // el sistema lo actualizará en el próximo escaneo
                     }
+                    refreshFile(id, uri);
                     ok++;
                 } catch (Throwable e) {
                     JSObject f = new JSObject();
@@ -1542,6 +1605,7 @@ public class LMusicPlugin extends Plugin {
                     }
                     //noinspection ResultOfMethodCallIgnored
                     backup.delete();
+                    refreshFile(id, Uri.parse(it.getString("uri")));
                     ok++;
                 } catch (Throwable e) {
                     JSObject f = new JSObject();
@@ -1718,6 +1782,106 @@ public class LMusicPlugin extends Plugin {
                 call.resolve(res);
             } catch (Exception e) {
                 call.reject("No se pudo analizar: " + e.getMessage());
+            }
+        });
+    }
+
+    /** Agrega canciones a la cola: justo después de la que suena (next) o al final. */
+    @PluginMethod
+    public void enqueue(PluginCall call) {
+        JSArray arr = call.getArray("tracks");
+        final Boolean nextObj = call.getBoolean("next", false);
+        final boolean next = nextObj != null && nextObj;
+        if (arr == null || arr.length() == 0) {
+            call.reject("No hay canciones que agregar");
+            return;
+        }
+        final ArrayList<MediaItem> items = new ArrayList<>();
+        try {
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject t = arr.getJSONObject(i);
+                MediaMetadata md = new MediaMetadata.Builder()
+                        .setTitle(t.optString("title"))
+                        .setArtist(t.optString("artist"))
+                        .setAlbumTitle(t.optString("album"))
+                        .build();
+                items.add(new MediaItem.Builder()
+                        .setMediaId(String.valueOf(t.getLong("id")))
+                        .setUri(Uri.parse(t.getString("uri")))
+                        .setMediaMetadata(md)
+                        .build());
+            }
+        } catch (JSONException e) {
+            call.reject("Datos inválidos: " + e.getMessage());
+            return;
+        }
+        withController(call, c -> {
+            int count = c.getMediaItemCount();
+            int at = next ? Math.min(count, c.getCurrentMediaItemIndex() + 1) : count;
+            c.addMediaItems(Math.max(0, at), items);
+            if (count == 0) c.prepare();
+            return null;
+        });
+    }
+
+    /** Abre el menú de compartir de Android con estos archivos (por ejemplo, para guardar un respaldo en Drive). */
+    @PluginMethod
+    public void shareUris(final PluginCall call) {
+        final JSArray arr = call.getArray("uris");
+        final String mime = call.getString("mime", "audio/*");
+        if (arr == null || arr.length() == 0) {
+            call.reject("No hay nada que compartir");
+            return;
+        }
+        final ArrayList<Uri> uris = new ArrayList<>();
+        try {
+            for (int i = 0; i < arr.length(); i++) uris.add(Uri.parse(arr.getString(i)));
+        } catch (JSONException e) {
+            call.reject("Datos inválidos");
+            return;
+        }
+        main.post(() -> {
+            try {
+                android.content.Intent send;
+                if (uris.size() == 1) {
+                    send = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                    send.putExtra(android.content.Intent.EXTRA_STREAM, uris.get(0));
+                } else {
+                    send = new android.content.Intent(android.content.Intent.ACTION_SEND_MULTIPLE);
+                    send.putParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM, uris);
+                }
+                send.setType(mime == null ? "*/*" : mime);
+                send.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                android.content.ClipData clip = android.content.ClipData.newRawUri("", uris.get(0));
+                for (int i = 1; i < uris.size(); i++) clip.addItem(new android.content.ClipData.Item(uris.get(i)));
+                send.setClipData(clip);
+                android.content.Intent chooser = android.content.Intent.createChooser(send, "Compartir");
+                chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(chooser);
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("No se pudo compartir: " + e.getMessage());
+            }
+        });
+    }
+
+    /** Abre el ecualizador del sistema para el audio de la app. */
+    @PluginMethod
+    public void openEqualizer(final PluginCall call) {
+        main.post(() -> {
+            try {
+                int sid = PlaybackService.exo != null ? PlaybackService.exo.getAudioSessionId() : 0;
+                android.content.Intent i = new android.content.Intent(android.media.audiofx.AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL);
+                i.putExtra(android.media.audiofx.AudioEffect.EXTRA_PACKAGE_NAME, getContext().getPackageName());
+                i.putExtra(android.media.audiofx.AudioEffect.EXTRA_AUDIO_SESSION, sid);
+                i.putExtra(android.media.audiofx.AudioEffect.EXTRA_CONTENT_TYPE, android.media.audiofx.AudioEffect.CONTENT_TYPE_MUSIC);
+                i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+            } catch (android.content.ActivityNotFoundException e) {
+                call.reject("Tu teléfono no tiene un ecualizador del sistema. Búscalo en Ajustes > Sonido o instala uno (por ejemplo Wavelet).");
+            } catch (Exception e) {
+                call.reject("No se pudo abrir el ecualizador: " + e.getMessage());
             }
         });
     }

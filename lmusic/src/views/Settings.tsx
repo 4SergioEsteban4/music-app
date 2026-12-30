@@ -1,7 +1,10 @@
+import { showToast } from '../state/toast'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CapacitorHttp } from '@capacitor/core'
 import { useLibrary } from '../state/library'
-import { useSettings } from '../state/settings'
+import { ANIMATION_DEFAULTS, useSettings } from '../state/settings'
+import { ExtensionsBox } from '../components/ExtensionsBox'
+import { parseThemes } from '../extensions/themes'
 import { useVocab } from '../state/vocab'
 import { dbAudioIndex, dbClearCoverOnline, dbCoverOnlineIndex, dbLyricsIndex } from '../db/db'
 import { clearCustomCover } from '../covers/custom'
@@ -10,6 +13,7 @@ import { loadLyrics } from '../lyrics/service'
 import { LyricsNetworkError } from '../lyrics/lrclib'
 import { LANGS } from '../learn/dictionary'
 import { LMusic } from '../native/lmusic'
+import { ProfileSection } from '../components/ProfileSection'
 import { fetchOnlineCover } from '../covers/online'
 import { FX_CHOICES } from '../visual/genreFx'
 import { ACCENTS, AUTO_OPTION, LYRIC_ANIMS, LYRIC_FONTS, LYRIC_FX, LYRIC_STYLES, PRIME_ALBUM, COVER_FX, THEMES } from '../themes'
@@ -112,7 +116,7 @@ const DIAG: { name: string; url: string; params: Record<string, string> }[] = [
   { name: 'Portadas y etiquetas (iTunes)', url: 'https://itunes.apple.com/search', params: { term: 'radiohead creep', limit: '1' } },
 ]
 
-export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: boolean) => void }) {
+export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: boolean) => void}) {
   const lib = useLibrary()
   const { tracks } = lib
   const vocab = useVocab()
@@ -601,13 +605,18 @@ export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: bo
           {fileMsg && <p className="muted">{fileMsg}</p>}
         </Section>
 
+        <Section title="Mi perfil" summary="Horas, reproducciones y tus más escuchados">
+          <ProfileSection />
+        </Section>
+
         <Section title="Apariencia" summary={`Tema ${themeLabel}`}>
           <Picker
             label="Tema"
             value={settings.theme}
-            options={THEMES.map((t) => ({ id: t.id, name: t.name }))}
+            options={[...THEMES, ...parseThemes(settings.customThemes)].map((t) => ({ id: t.id, name: t.name }))}
             onChange={(id) => update({ theme: id })}
           />
+          <ExtensionsBox />
           <h3 className="sub">Color de acento</h3>
           <div className="swatches">
             <button
@@ -675,6 +684,15 @@ export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: bo
           <div className="settings-actions row">
             <button className="chip solid" onClick={allAuto}>
               Todo automático según el género
+            </button>
+            <button
+              className="chip"
+              onClick={() => {
+                update(ANIMATION_DEFAULTS)
+                showToast('Animaciones restablecidas.')
+              }}
+            >
+              Restablecer animaciones
             </button>
           </div>
           <Picker label="Estilo" value={settings.lyricStyle} options={withAuto(LYRIC_STYLES.map((l) => ({ id: l.id, name: l.name })))} onChange={(id) => update({ lyricStyle: id })} />

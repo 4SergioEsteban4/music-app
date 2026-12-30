@@ -17,7 +17,6 @@ export const AUTO_OPTION = { id: 'auto', name: 'Automático (según el género)'
 
 export const LYRIC_STYLES: { id: string; name: string; hint: string }[] = [
   { id: 'classic', name: 'Clásico', hint: 'La letra se desplaza y la línea activa crece y brilla.' },
-  { id: 'karaoke', name: 'Karaoke', hint: 'La línea activa se va llenando de color mientras suena.' },
   { id: 'cinema', name: 'Cine', hint: 'Una línea grande al centro que aparece con efecto cinematográfico.' },
   { id: 'epic', name: 'Épico', hint: 'Como Cine, pero late al ritmo de la canción.' },
   { id: 'text', name: 'Solo texto', hint: 'Sin animaciones: solo se resalta la línea activa.' },

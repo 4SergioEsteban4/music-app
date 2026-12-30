@@ -2,14 +2,32 @@ import { useEffect, useMemo, useState } from 'react'
 import { useVocab } from '../state/vocab'
 import { useLibrary } from '../state/library'
 import { dueLabel } from '../learn/srs'
-import { dbAllContexts } from '../db/db'
+import { dbAllContexts, dbAllWordEntries } from '../db/db'
 import { IconChevron, IconPlay, IconSearch, IconStar } from '../icons'
 import { artistOf, norm } from '../utils'
 import { WordPlaySheet } from '../components/WordPlaySheet'
+import { DeckSheet } from '../components/DeckSheet'
 import type { Word } from '../types'
 
 type Filter = 'all' | 'due' | 'hard'
-type Group = 'none' | 'song' | 'list'
+type Group = 'none' | 'level' | 'pos' | 'date' | 'letter' | 'song' | 'list'
+
+const GROUPS: [Group, string][] = [
+  ['none', 'Sin agrupar'],
+  ['level', 'Nivel'],
+  ['pos', 'Tipo (verbo, sustantivo…)'],
+  ['date', 'Fecha'],
+  ['letter', 'Letra A-Z'],
+  ['song', 'Canción'],
+  ['list', 'Lista'],
+]
+
+const levelOf = (w: Word) => (w.difficult ? 'Difíciles' : w.intervalDays >= 21 ? 'Dominadas' : w.reps === 0 ? 'Nuevas' : 'Fáciles')
+
+function dateOf(w: Word, now: number) {
+  const days = (now - w.createdAt) / 86_400_000
+  return days < 1 ? 'Últimas 24 horas' : days < 7 ? 'Esta semana' : days < 30 ? 'Este mes' : 'Más antiguas'
+}
 
 interface Props {
   onOpenWord: (id: number) => void
@@ -32,6 +50,23 @@ export function Words({ onOpenWord, onReview, onPlayAt }: Props) {
   const [group, setGroup] = useState<Group>('none')
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [query, setQuery] = useState('')
+  const [decks, setDecks] = useState(false)
+  const [deck, setDeck] = useState<WordGroup | null>(null)
+  const [types, setTypes] = useState<Record<number, string[]>>({})
+  useEffect(() => {
+    void dbAllWordEntries().then((all) => {
+      const out: Record<number, string[]> = {}
+      for (const [id, json] of Object.entries(all)) {
+        try {
+          out[Number(id)] = (JSON.parse(json).meanings ?? []).map((m: { pos: string }) => m.pos)
+        } catch {
+          // palabra sin diccionario guardado
+        }
+      }
+      setTypes(out)
+    })
+  }, [words])
+  const active: Group = decks && group === 'none' ? 'level' : group
   const [pick, setPick] = useState<{ id: number; word: string } | null>(null)
   const [ctx, setCtx] = useState<{ wordId: number; trackId: number }[]>([])
 
@@ -49,7 +84,22 @@ export function Words({ onOpenWord, onReview, onPlayAt }: Props) {
   }, [words, filter, query, now])
 
   const groups = useMemo<WordGroup[]>(() => {
-    if (group === 'none') return []
+    if (active === 'none') return []
+    if (active === 'level' || active === 'pos' || active === 'date' || active === 'letter') {
+      const m = new Map<string, Word[]>()
+      const sorted = active === 'date' ? [...list].sort((a, b) => b.createdAt - a.createdAt) : list
+      for (const w of sorted) {
+        const keys =
+          active === 'level' ? [levelOf(w)]
+          : active === 'date' ? [dateOf(w, now)]
+          : active === 'letter' ? [norm(w.word).charAt(0).toUpperCase()]
+          : types[w.id]?.length ? types[w.id] : ['Sin clasificar']
+        for (const k of keys) m.set(k, [...(m.get(k) ?? []), w])
+      }
+      const res = [...m].map(([k, ws]) => ({ key: k, title: k.charAt(0).toUpperCase() + k.slice(1), sub: '', words: ws }))
+      if (active === 'letter') res.sort((a, b) => a.key.localeCompare(b.key, 'es'))
+      return res
+    }
     const byWord = new Map<number, Set<number>>()
     for (const c of ctx) {
       const s = byWord.get(c.wordId) ?? new Set<number>()
@@ -57,7 +107,7 @@ export function Words({ onOpenWord, onReview, onPlayAt }: Props) {
       byWord.set(c.wordId, s)
     }
     const out: WordGroup[] = []
-    if (group === 'song') {
+    if (active === 'song') {
       const m = new Map<number, Word[]>()
       const none: Word[] = []
       for (const w of list) {
@@ -88,7 +138,7 @@ export function Words({ onOpenWord, onReview, onPlayAt }: Props) {
       if (rest.length) out.push({ key: 'p0', title: 'Sin lista', sub: 'Palabras de canciones que no están en ninguna lista', words: rest })
     }
     return out
-  }, [group, list, ctx, byId, playlists])
+  }, [active, list, ctx, byId, playlists, types, now])
 
   const toggle = (key: string) =>
     setCollapsed((s) => {
@@ -153,20 +203,36 @@ export function Words({ onOpenWord, onReview, onPlayAt }: Props) {
           </div>
 
           <div className="seg">
-            <button className={group === 'none' ? 'on' : ''} onClick={() => setGroup('none')}>
-              Sin agrupar
+            <button className={!decks ? 'on' : ''} onClick={() => setDecks(false)}>
+              Lista
             </button>
-            <button className={group === 'song' ? 'on' : ''} onClick={() => setGroup('song')}>
-              Por canción
-            </button>
-            <button className={group === 'list' ? 'on' : ''} onClick={() => setGroup('list')}>
-              Por lista
+            <button className={decks ? 'on' : ''} onClick={() => setDecks(true)}>
+              Mazos
             </button>
           </div>
 
-          <div className="track-list">
-            {group === 'none' && list.map(renderRow)}
-            {group !== 'none' &&
+          <div className="word-chips" role="group" aria-label="Agrupar por">
+            {GROUPS.filter(([id]) => !decks || id !== 'none').map(([id, label]) => (
+              <button key={id} className={`chip mini${active === id ? ' solid' : ''}`} aria-pressed={active === id} onClick={() => setGroup(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {decks && (
+            <div key={active} className="deck-grid">
+              {groups.map((g, n) => (
+                <button key={g.key} className="deck" style={{ animationDelay: `${n * 0.05}s` }} onClick={() => setDeck(g)}>
+                  <b>{g.words.length}</b>
+                  <span>{g.title}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="track-list word-list" hidden={decks}>
+            {active === 'none' && list.map(renderRow)}
+            {active !== 'none' &&
               groups.map((g) => {
                 const closed = collapsed.has(g.key)
                 return (
@@ -193,10 +259,11 @@ export function Words({ onOpenWord, onReview, onPlayAt }: Props) {
                 )
               })}
             {list.length === 0 && <p className="empty">Nada por mostrar con este filtro.</p>}
-            {group !== 'none' && list.length > 0 && groups.length === 0 && <p className="empty">Cargando…</p>}
+            {active !== 'none' && list.length > 0 && groups.length === 0 && <p className="empty">Cargando…</p>}
           </div>
         </>
       )}
+      {deck && <DeckSheet title={deck.title} words={deck.words} onClose={() => setDeck(null)} />}
       {pick && (
         <WordPlaySheet
           word={pick}

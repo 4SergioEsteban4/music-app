@@ -241,3 +241,10 @@ export const IconSync = ({ size }: P) => (
     <path d="M12 7.5V12l3 2" />
   </Svg>
 )
+
+export const IconShare = ({ size }: P) => (
+  <Svg size={size}>
+    <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" />
+    <path d="m16 6-4-4-4 4M12 2v13" />
+  </Svg>
+)

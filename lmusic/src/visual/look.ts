@@ -28,8 +28,8 @@ const BY_GENRE: [RegExp, Auto][] = [
   [/(rock|alternativ|grunge|indie)/, { style: 'cinema', font: 'bebas', anim: 'glitch', lyricFx: 'electric' }],
   [/(electr|dance|house|techno|edm|trance|dubstep|club)/, { style: 'epic', font: 'orbitron', anim: 'flicker', lyricFx: 'neon' }],
   [/(hip|rap|trap|drill)/, { style: 'cinema', font: 'marker', anim: 'stamp', lyricFx: 'gold' }],
-  [/(reggaet|urban|dembow|latin|salsa|cumbia|merengue|bachata|champeta|vallenat)/, { style: 'karaoke', font: 'bebas', anim: 'bounce', lyricFx: 'fire' }],
-  [/(pop|k-?pop|disco)/, { style: 'karaoke', font: 'system', anim: 'rise', lyricFx: 'neon' }],
+  [/(reggaet|urban|dembow|latin|salsa|cumbia|merengue|bachata|champeta|vallenat)/, { style: 'classic', font: 'bebas', anim: 'bounce', lyricFx: 'fire' }],
+  [/(pop|k-?pop|disco)/, { style: 'classic', font: 'system', anim: 'rise', lyricFx: 'neon' }],
   [/(r&b|rnb|soul|funk|reggae|ska)/, { style: 'classic', font: 'pacifico', anim: 'slide', lyricFx: 'gold' }],
   [/(jazz|blues)/, { style: 'classic', font: 'typewriter', anim: 'fade', lyricFx: 'gold' }],
   [/(clasic|classic|orquest)/, { style: 'cinema', font: 'cinzel', anim: 'fade', lyricFx: 'gold' }],
@@ -42,7 +42,7 @@ function autoFor(genre: string, bpm: number): Auto {
   for (const [re, a] of BY_GENRE) if (re.test(g)) return a
   const e = moodFor(genre, bpm).energy
   if (e > 0.8) return { style: 'cinema', font: 'bebas', anim: 'zoom', lyricFx: 'electric' }
-  if (e > 0.6) return { style: 'karaoke', font: 'system', anim: 'rise', lyricFx: 'neon' }
+  if (e > 0.6) return { style: 'classic', font: 'system', anim: 'rise', lyricFx: 'neon' }
   return { style: 'classic', font: 'system', anim: 'fade', lyricFx: 'none' }
 }
 

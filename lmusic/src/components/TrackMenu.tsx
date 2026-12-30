@@ -1,3 +1,4 @@
+import { useSettings } from '../state/settings'
 import { useRef, useState } from 'react'
 import type { Track } from '../types'
 import { useLibrary } from '../state/library'
@@ -48,6 +49,21 @@ export function TrackMenu({ track, playlistId, variant = 'list', onAction, onClo
   // el contexto puede haber cambiado la canción (p. ej. favorita): usar la versión viva
   const live = lib.byId.get(track.id) ?? track
 
+  const { settings } = useSettings()
+  /** Lleva el cambio al mp3 para que también se vea en otros reproductores. */
+  const saveToFiles = async (list: Track[], includeCover: boolean) => {
+    setCoverMsg('Guardando en el archivo… acepta el permiso de Android.')
+    try {
+      const r = await writeTagsToFiles(list, includeCover, undefined, { keepOriginal: settings.keepBackups })
+      setCoverMsg(
+        r.failed.length
+          ? `Quedó guardado en la app, pero no en ${r.failed.length} archivo(s): ${r.failed[0].message}`
+          : `Guardado en ${r.ok} archivo(s).`,
+      )
+    } catch (e) {
+      setCoverMsg(`Quedó guardado en la app, pero no en el archivo: ${e instanceof Error ? e.message : 'error'}`)
+    }
+  }
   const addTo = async (pid: number) => {
     await lib.addToPlaylist(pid, [track.id])
     onClose()
@@ -56,7 +72,8 @@ export function TrackMenu({ track, playlistId, variant = 'list', onAction, onClo
     setCoverMsg('Buscando portada…')
     try {
       const ok = await fetchOnlineCover(live)
-      setCoverMsg(ok ? 'Portada guardada.' : 'No encontré una portada para esta canción.')
+      if (ok) await saveToFiles([live], true)
+      else setCoverMsg('No encontré una portada para esta canción.')
     } catch {
       setCoverMsg('No pude conectar. Revisa tu internet.')
     }
@@ -75,7 +92,7 @@ export function TrackMenu({ track, playlistId, variant = 'list', onAction, onClo
     try {
       const ids = scopeRef.current === 'album' ? albumIds : [live.id]
       await setCustomCover(ids, f)
-      setCoverMsg(ids.length > 1 ? `Portada aplicada a ${ids.length} canciones.` : 'Portada guardada.')
+      await saveToFiles(ids.map((id) => lib.byId.get(id)).filter((x): x is Track => !!x), true)
     } catch {
       setCoverMsg('No pude usar esa imagen. Prueba con otra.')
     }
@@ -164,18 +181,15 @@ export function TrackMenu({ track, playlistId, variant = 'list', onAction, onClo
                 className="chip solid"
                 disabled={!form.title.trim()}
                 onClick={async () => {
-                  await lib.updateMeta([
-                    {
-                      id: live.id,
-                      patch: {
-                        title: form.title.trim(),
-                        artist: form.artist.trim(),
-                        album: form.album.trim(),
-                        genre: form.genre.trim(),
-                      },
-                    },
-                  ])
-                  onClose()
+                  const patch = {
+                    title: form.title.trim(),
+                    artist: form.artist.trim(),
+                    album: form.album.trim(),
+                    genre: form.genre.trim(),
+                  }
+                  await lib.updateMeta([{ id: live.id, patch }])
+                  setMode('main')
+                  await saveToFiles([{ ...live, ...patch }], false)
                 }}
               >
                 Guardar
@@ -226,7 +240,7 @@ export function TrackMenu({ track, playlistId, variant = 'list', onAction, onClo
                     void resetCover()
                   }}
                 >
-                  Quitar mi portada (volver a la original)
+                  Quitar mi portada de la app
                 </button>
               </div>
             )}
@@ -309,7 +323,7 @@ export function TrackMenu({ track, playlistId, variant = 'list', onAction, onClo
                 void resetCover()
               }}
             >
-              Quitar mi portada (volver a la original)
+              Quitar mi portada de la app
             </button>
             <button onClick={() => void writeToFile()}>Guardar etiquetas y portada en el archivo original</button>
             <button onClick={() => void restoreFile()}>Restaurar el archivo original (si guardaste copia)</button>

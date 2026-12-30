@@ -38,6 +38,10 @@ export interface AppSettings {
   skin: string
   lyricTranslate: boolean
   aiRetry: boolean
+  viewArtists: string
+  viewAlbums: string
+  viewGenres: string
+  customThemes: string
 }
 
 const DEFAULTS: AppSettings = {
@@ -76,6 +80,24 @@ const DEFAULTS: AppSettings = {
   skin: 'classic',
   lyricTranslate: false,
   aiRetry: true,
+  viewArtists: 'list',
+  viewAlbums: 'grid',
+  viewGenres: 'grid',
+  customThemes: '',
+}
+
+/** Valores de fábrica de todo lo que se mueve (botón "Restablecer animaciones"). */
+export const ANIMATION_DEFAULTS: Partial<AppSettings> = {
+  lyricStyle: DEFAULTS.lyricStyle,
+  lyricFont: DEFAULTS.lyricFont,
+  lyricAnim: DEFAULTS.lyricAnim,
+  lyricFx: DEFAULTS.lyricFx,
+  fx: DEFAULTS.fx,
+  coverFx: DEFAULTS.coverFx,
+  primeFx: DEFAULTS.primeFx,
+  primeAlbum: DEFAULTS.primeAlbum,
+  particles: DEFAULTS.particles,
+  beatFx: DEFAULTS.beatFx,
 }
 
 const num = (raw: string | undefined, def: number) => {
@@ -115,7 +137,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       bgImage: raw.bgImage ?? '',
       bgBlur: num(raw.bgBlur, DEFAULTS.bgBlur),
       bgDim: num(raw.bgDim, DEFAULTS.bgDim),
-      lyricStyle: raw.lyricStyle || DEFAULTS.lyricStyle,
+      lyricStyle: raw.lyricStyle && raw.lyricStyle !== 'karaoke' ? raw.lyricStyle : DEFAULTS.lyricStyle,
       particles: raw.particles !== '0',
       beatFx: raw.beatFx !== '0',
       nowBg: raw.nowBg || DEFAULTS.nowBg,
@@ -141,6 +163,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       skin: raw.skin || DEFAULTS.skin,
       lyricTranslate: raw.lyricTranslate === '1',
       aiRetry: raw.aiRetry !== '0',
+      viewArtists: raw.viewArtists || DEFAULTS.viewArtists,
+      viewAlbums: raw.viewAlbums || DEFAULTS.viewAlbums,
+      viewGenres: raw.viewGenres || DEFAULTS.viewGenres,
+      customThemes: raw.customThemes ?? '',
     })
   }, [])
 
