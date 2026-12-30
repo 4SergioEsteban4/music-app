@@ -57,7 +57,7 @@ export function Home({ onOpen, onDiscover }: Props) {
 
       {tracks.length > 0 ? (
         <>
-          <div className="home-cards">
+                    <div className="home-cards">
             <button className="home-card shuffle" onClick={shuffleAll}>
               <span className="hc-ico">
                 <IconShuffle size={22} />
@@ -67,7 +67,7 @@ export function Home({ onOpen, onDiscover }: Props) {
                 <small>Toda mi música</small>
               </span>
             </button>
-            <button className="home-card discover" onClick={onDiscover}>
+            <button className="home-card find" onClick={onDiscover}>
               <span className="hc-ico">
                 <IconSearch size={22} />
               </span>

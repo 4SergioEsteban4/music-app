@@ -2880,7 +2880,7 @@
   background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 50%, #000));
   color: var(--accent-ink);
 }
-.home-card.discover {
+.home-card.find {
   background: linear-gradient(135deg, var(--good), color-mix(in srgb, var(--good) 45%, #000));
   color: #04201a;
 }
