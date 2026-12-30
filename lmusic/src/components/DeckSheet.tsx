@@ -1,8 +1,16 @@
 import { useRef, useState } from 'react'
 import { useVocab } from '../state/vocab'
-import type { Word } from '../types'
+import { Cover } from './Cover'
+import type { Track, Word } from '../types'
 
-export function DeckSheet({ title, words, onClose }: { title: string; words: Word[]; onClose: () => void }) {
+interface Props {
+  title: string
+  words: Word[]
+  onClose: () => void
+  trackOf?: (wordId: number) => Track | null
+}
+
+export function DeckSheet({ title, words, onClose, trackOf }: Props) {
   const { grade, setDifficult } = useVocab()
   const [cards] = useState(words) // fija el mazo mientras se repasa
   const [i, setI] = useState(0)
@@ -29,7 +37,7 @@ export function DeckSheet({ title, words, onClose }: { title: string; words: Wor
             <button
               key={w.id}
               className="deck-card"
-              style={{ transform: `translateX(${dx}px) rotate(${dx / 18}deg)` }}
+              style={{ transform: `translateX(${dx}px) rotate(${dx / 18}deg)`, borderColor: dx > 40 ? '#1D9E75' : dx < -40 ? '#D85A30' : undefined }}
               onPointerDown={(e) => {
                 start.current = e.clientX
                 e.currentTarget.setPointerCapture(e.pointerId)
@@ -48,8 +56,10 @@ export function DeckSheet({ title, words, onClose }: { title: string; words: Wor
                 setDx(0)
               }}
             >
-              <span key={String(flip)} className="deck-face">
-                {flip ? w.translation || 'Sin traducción guardada' : w.word}
+              {trackOf?.(w.id) && <Cover track={trackOf(w.id)} size={56} />}
+              <span className={`deck-flip${flip ? ' on' : ''}`}>
+                <span>{w.word}</span>
+                <span>{w.translation || 'Sin traducción guardada'}</span>
               </span>
               <small className="muted">
                 {i + 1} de {cards.length} · toca para voltear

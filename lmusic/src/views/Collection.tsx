@@ -1,3 +1,4 @@
+import { PlaylistImagePicker } from '../components/PlaylistArt'
 import { useLibrary } from '../state/library'
 import { usePlayer } from '../state/player'
 import { TrackList } from '../components/TrackList'
@@ -48,6 +49,8 @@ export function Collection({ refr, onBack, onMenu, onDiscover }: Props) {
           </button>
         )}
       </header>
+
+      {col.playlistId !== undefined && <PlaylistImagePicker id={col.playlistId} track={col.tracks[0] ?? null} />}
 
       {col.tracks.length > 0 ? (
         <>

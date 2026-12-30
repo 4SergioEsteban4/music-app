@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLibrary } from '../state/library'
 import { Cover } from '../components/Cover'
+import { PlaylistArt } from '../components/PlaylistArt'
 import { IconPlus } from '../icons'
 import { plural } from '../utils'
 import type { CollectionRef } from '../nav'
@@ -53,7 +54,7 @@ export function Playlists({ onOpen }: { onOpen: (ref: CollectionRef) => void }) 
         </button>
         {playlists.map((pl) => (
           <button key={pl.id} className="row-main group-row" onClick={() => onOpen({ kind: 'playlist', id: pl.id })}>
-            <Cover track={byId.get(pl.trackIds[0]) ?? null} size={48} />
+            <PlaylistArt id={pl.id} track={byId.get(pl.trackIds[0]) ?? null} />
             <span className="row-text">
               <span className="row-title">{pl.name}</span>
               <span className="row-sub">{plural(pl.trackIds.length, 'canción', 'canciones')}</span>

@@ -42,6 +42,8 @@ export interface AppSettings {
   viewAlbums: string
   viewGenres: string
   customThemes: string
+  listImages: string
+  showWordCover: boolean
 }
 
 const DEFAULTS: AppSettings = {
@@ -84,6 +86,8 @@ const DEFAULTS: AppSettings = {
   viewAlbums: 'grid',
   viewGenres: 'grid',
   customThemes: '',
+  listImages: '',
+  showWordCover: true,
 }
 
 /** Valores de fábrica de todo lo que se mueve (botón "Restablecer animaciones"). */
@@ -167,6 +171,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       viewAlbums: raw.viewAlbums || DEFAULTS.viewAlbums,
       viewGenres: raw.viewGenres || DEFAULTS.viewGenres,
       customThemes: raw.customThemes ?? '',
+      listImages: raw.listImages ?? '',
+      showWordCover: raw.showWordCover !== '0',
     })
   }, [])
 

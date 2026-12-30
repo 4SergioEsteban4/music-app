@@ -1,3 +1,7 @@
+import { LookPreview } from '../components/LookPreview'
+import { Tutorial } from '../components/Tutorial'
+import { MOSAICS } from '../mosaics'
+import { About, PageSection, SettingsCards, SettingsPage, pageName } from '../components/SettingsHub'
 import { showToast } from '../state/toast'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CapacitorHttp } from '@capacitor/core'
@@ -23,7 +27,7 @@ import { buildBackup, parseBackup, restoreBackup, summarize } from '../backup/ba
 import type { BackupData, BackupSummary } from '../backup/backup'
 import { needsReview } from '../meta/clean'
 import { restoreFileOriginals, writeTagsToFiles } from '../files/writeTags'
-import { Picker, Section, Toggle } from '../components/ui'
+import { Picker, Toggle } from '../components/ui'
 import type { PickOption } from '../components/ui'
 
 interface Job {
@@ -117,6 +121,7 @@ const DIAG: { name: string; url: string; params: Record<string, string> }[] = [
 ]
 
 export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: boolean) => void}) {
+  const [page, setPage] = useState('')
   const lib = useLibrary()
   const { tracks } = lib
   const vocab = useVocab()
@@ -468,11 +473,21 @@ export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: bo
   return (
     <div className="screen">
       <header className="screen-head">
-        <h1>Ajustes</h1>
+        {page && (
+          <button className="chip mini" onClick={() => setPage('')}>
+            ‹ Volver
+          </button>
+        )}
+        <h1>{page ? pageName(page) : 'Ajustes'}</h1>
       </header>
+      {!page && <SettingsCards onOpen={setPage} />}
+      {page === 'about' && <About />}
+      {page === 'look' && <LookPreview />}
+      {page === 'tutorial' && <Tutorial onDone={() => setPage('')} />}
 
+      <SettingsPage.Provider value={page}>
       <div className="acc-list">
-        <Section
+        <PageSection
           title="Analizar y ordenar mi biblioteca"
           summary={`${stats.lyr} letras · ${stats.bpm} BPM · ${stats.tagsPending} por ordenar`}
           defaultOpen
@@ -603,13 +618,13 @@ export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: bo
             </button>
           </div>
           {fileMsg && <p className="muted">{fileMsg}</p>}
-        </Section>
+        </PageSection>
 
-        <Section title="Mi perfil" summary="Horas, reproducciones y tus más escuchados">
+        <PageSection title="Mi perfil" summary="Horas, reproducciones y tus más escuchados">
           <ProfileSection />
-        </Section>
+        </PageSection>
 
-        <Section title="Apariencia" summary={`Tema ${themeLabel}`}>
+        <PageSection title="Apariencia" summary={`Tema ${themeLabel}`}>
           <Picker
             label="Tema"
             value={settings.theme}
@@ -653,6 +668,14 @@ export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: bo
             onChange={(id) => update({ nowBg: id })}
           />
           <h3 className="sub">Fondo de la app</h3>
+          <div className="mosaics">
+            {MOSAICS.map((m) => (
+              <button key={m.name} className={settings.bgImage === m.src ? 'on' : ''} onClick={() => update({ bgImage: m.src, bgBlur: 0 })}>
+                <img src={m.src} alt="" />
+                <small>{m.name}</small>
+              </button>
+            ))}
+          </div>
           {settings.bgImage && <img className="bg-preview" src={settings.bgImage} alt="Vista previa del fondo" />}
           <div className="settings-actions row">
             <button className="chip solid" onClick={() => bgFileRef.current?.click()}>
@@ -678,9 +701,9 @@ export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: bo
               </label>
             </>
           )}
-        </Section>
+        </PageSection>
 
-        <Section title="Letra y efectos" summary="Estilo, tipografía, animaciones, fondo y ★ prime">
+        <PageSection title="Letra y efectos" summary="Estilo, tipografía, animaciones, fondo y ★ prime">
           <div className="settings-actions row">
             <button className="chip solid" onClick={allAuto}>
               Todo automático según el género
@@ -726,9 +749,9 @@ export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: bo
           <Picker label="Al tocar la ★" value={settings.starMode} options={STAR_MODES} onChange={(id) => update({ starMode: id })} />
           <Picker label="Efecto de la letra" value={settings.primeFx} options={primeFxOptions} onChange={(id) => update({ primeFx: id })} />
           <Picker label="Efecto de la portada" value={settings.primeAlbum} options={withAuto(PRIME_ALBUM)} onChange={(id) => update({ primeAlbum: id })} />
-        </Section>
+        </PageSection>
 
-        <Section title="Modo ahorro de RAM" summary={settings.saver ? SAVERS[settings.saver]?.name : 'Apagado'}>
+        <PageSection title="Modo ahorro de RAM" summary={settings.saver ? SAVERS[settings.saver]?.name : 'Apagado'}>
           <p className="muted">
             Si el teléfono se pone lento, sube el nivel: se bloquean primero las animaciones que más lag dan y, al subir, también las
             que dan menos.
@@ -744,9 +767,9 @@ export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: bo
             <strong>Máximo:</strong> sin efectos de fondo, de letra ni de portada, sin animación de entrada, sin latidos y sin Star
             mode.
           </p>
-        </Section>
+        </PageSection>
 
-        <Section title="Canciones ocultas" summary={lib.hiddenTracks.length ? `${lib.hiddenTracks.length} ocultas` : 'Ninguna'}>
+        <PageSection title="Canciones ocultas" summary={lib.hiddenTracks.length ? `${lib.hiddenTracks.length} ocultas` : 'Ninguna'}>
           {lib.hiddenTracks.length === 0 ? (
             <p className="muted">No has ocultado ninguna canción. Para ocultar una: Reproduciendo → ⋮ → Ocultar canción.</p>
           ) : (
@@ -762,13 +785,14 @@ export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: bo
               </div>
             ))
           )}
-        </Section>
+        </PageSection>
 
-        <Section title="Modo aprendizaje" summary={settings.learningMode ? 'Activado' : 'Apagado'}>
+        <PageSection title="Modo aprendizaje" summary={settings.learningMode ? 'Activado' : 'Apagado'}>
           <p className="muted">
             Toca una palabra de la letra para ver su significado, guárdala y repásala con tarjetas. Al activarlo aparece la pestaña
             Palabras.
           </p>
+          <Toggle label="Mostrar la portada de la canción en Palabras" checked={settings.showWordCover} onChange={(v) => update({ showWordCover: v })} />
           <Toggle label="Activar modo aprendizaje" checked={settings.learningMode} onChange={(v) => update({ learningMode: v })} />
           {settings.learningMode && (
             <>
@@ -807,9 +831,9 @@ export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: bo
               </p>
             </>
           )}
-        </Section>
+        </PageSection>
 
-        <Section title="IA (opcional)" summary={settings.aiProvider === 'none' ? 'Sin IA' : AI_PROVIDERS.find((p) => p.id === settings.aiProvider)?.name}>
+        <PageSection title="IA (opcional)" summary={settings.aiProvider === 'none' ? 'Sin IA' : AI_PROVIDERS.find((p) => p.id === settings.aiProvider)?.name}>
           <p className="muted">
             Sirve para completar géneros y artistas, explicar una palabra dentro de la frase e identificar una canción por un fragmento.
             Usa tu propia clave; se guarda solo en este teléfono y no sale en los respaldos.
@@ -855,10 +879,10 @@ export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: bo
               {aiTest && <p className="muted">{aiTest}</p>}
             </>
           )}
-        </Section>
+        </PageSection>
 
 
-        <Section title="Respaldo de la configuración">
+        <PageSection title="Respaldo de la configuración">
           <p className="muted">
             Guarda tus listas (mixes), favoritas, más escuchadas, etiquetas editadas, palabras, partes del Star mode, letras propias, BPM y
             ajustes en un archivo (Descargas/LMusic). Las canciones se reconocen por nombre de archivo, así que sirve aunque cambies de
@@ -896,8 +920,9 @@ export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: bo
             </div>
           )}
           {bkMsg && <p className="muted">{bkMsg}</p>}
-        </Section>
+        </PageSection>
       </div>
+      </SettingsPage.Provider>
     </div>
   )
 }

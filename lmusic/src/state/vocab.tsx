@@ -14,7 +14,7 @@ import {
   dbUpdateWordEntry,
   openDb,
 } from '../db/db'
-import { emptyEntry, entryHasContent, shortTranslation } from '../learn/dictionary'
+import { emptyEntry, entryHasContent, lookupWord, shortTranslation } from '../learn/dictionary'
 import type { DictEntry } from '../learn/dictionary'
 import { nextSrs } from '../learn/srs'
 import type { Grade } from '../learn/srs'
@@ -40,6 +40,10 @@ interface VocabValue {
   getContexts: (id: number) => Promise<ContextRow[]>
   getEntry: (id: number) => Promise<DictEntry | null>
   reload: () => Promise<void>
+  /** Añade una palabra escrita a mano (sin canción). */
+  addManual: (word: string, native: string, target: string) => Promise<boolean>
+  /** Busca la traducción de las que no la tienen; devuelve cuántas completó. */
+  fillMissing: (native: string, target: string) => Promise<number>
 }
 
 const Ctx = createContext<VocabValue | null>(null)
@@ -77,6 +81,32 @@ export function VocabProvider({ children }: { children: ReactNode }) {
 
   const find = useCallback(
     (word: string, lang: string) => words.find((w) => w.word === word && w.lang === lang),
+    [words],
+  )
+
+  const addManual = useCallback(async (word: string, native: string, target: string) => {
+    const entry = await lookupWord(word, native, target).catch(() => null)
+    const translation = shortTranslation(entry)
+    const json = entry && entryHasContent(entry) ? JSON.stringify(entry) : ''
+    const id = await dbInsertWord(word, target, translation, json)
+    if (json) await dbUpdateWordEntry(id, translation, json)
+    setWords(await dbLoadWords())
+    return !!translation
+  }, [])
+
+  const fillMissing = useCallback(
+    async (native: string, target: string) => {
+      let done = 0
+      for (const w of words.filter((x) => !x.translation)) {
+        const entry = await lookupWord(w.word, native, target).catch(() => null)
+        const translation = shortTranslation(entry)
+        if (!translation) continue
+        await dbUpdateWordEntry(w.id, translation, JSON.stringify(entry))
+        done++
+      }
+      setWords(await dbLoadWords())
+      return done
+    },
     [words],
   )
 
@@ -144,7 +174,7 @@ export function VocabProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<VocabValue>(
-    () => ({ words, loaded, now, dueCount, find, save, addContext, saveAiNote, setDifficult, remove, grade, getContexts, getEntry, reload }),
+    () => ({ addManual, fillMissing, words, loaded, now, dueCount, find, save, addContext, saveAiNote, setDifficult, remove, grade, getContexts, getEntry, reload }),
     [words, loaded, now, dueCount, find, save, addContext, saveAiNote, setDifficult, remove, grade, getContexts, getEntry, reload],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
