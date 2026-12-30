@@ -141,7 +141,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       bgImage: raw.bgImage ?? '',
       bgBlur: num(raw.bgBlur, DEFAULTS.bgBlur),
       bgDim: num(raw.bgDim, DEFAULTS.bgDim),
-      lyricStyle: raw.lyricStyle && raw.lyricStyle !== 'karaoke' ? raw.lyricStyle : DEFAULTS.lyricStyle,
+      lyricStyle: raw.lyricStyle || DEFAULTS.lyricStyle,
       particles: raw.particles !== '0',
       beatFx: raw.beatFx !== '0',
       nowBg: raw.nowBg || DEFAULTS.nowBg,

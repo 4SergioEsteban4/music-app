@@ -32,6 +32,7 @@ export function Section({
 }
 
 export interface PickOption {
+  icon?: string
   id: string
   name: string
   hint?: string
@@ -76,6 +77,11 @@ export function Picker({
                   }}
                 >
                   <span className="opt-name" style={o.style}>
+                    {o.icon && (
+                      <svg className="opt-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d={o.icon} />
+                      </svg>
+                    )}
                     {o.name}
                   </span>
                   {o.hint && <span className="opt-hint">{o.hint}</span>}

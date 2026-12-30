@@ -465,8 +465,8 @@ export function Settings({ onOpenMetaClean }: { onOpenMetaClean: (autoStart?: bo
     AUTO_OPTION,
     ...LYRIC_FONTS.map((f) => ({ id: f.id, name: f.name, style: { fontFamily: f.family } })),
   ]
-  const fxOptions: PickOption[] = withAuto(LYRIC_FX.map((f) => ({ id: f.id, name: `${f.glyph}  ${f.name}` })))
-  const primeFxOptions: PickOption[] = [AUTO_OPTION, ...LYRIC_FX.filter((f) => f.id !== 'none').map((f) => ({ id: f.id, name: `${f.glyph}  ${f.name}` }))]
+  const fxOptions: PickOption[] = withAuto(LYRIC_FX.map((f) => ({ id: f.id, name: f.name, icon: f.glyph })))
+  const primeFxOptions: PickOption[] = [AUTO_OPTION, ...LYRIC_FX.filter((f) => f.id !== 'none').map((f) => ({ id: f.id, name: f.name, icon: f.glyph }))]
   const langOptions: PickOption[] = LANGS.map((l) => ({ id: l.code, name: l.name }))
   const themeLabel = THEMES.find((t) => t.id === settings.theme)?.name ?? ''
 

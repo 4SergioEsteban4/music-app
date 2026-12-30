@@ -18,6 +18,10 @@ export const AUTO_OPTION = { id: 'auto', name: 'Automático (según el género)'
 export const LYRIC_STYLES: { id: string; name: string; hint: string }[] = [
   { id: 'classic', name: 'Clásico', hint: 'La letra se desplaza y la línea activa crece y brilla.' },
   { id: 'cinema', name: 'Cine', hint: 'Una línea grande al centro que aparece con efecto cinematográfico.' },
+  { id: 'karaoke', name: 'Karaoke', hint: 'La línea activa se va llenando de color mientras suena.' },
+  { id: 'bubble', name: 'Burbuja', hint: 'La línea activa queda dentro de una píldora de color.' },
+  { id: 'outline', name: 'Contorno', hint: 'Letras huecas con borde de color.' },
+  { id: 'shadow', name: 'Retro', hint: 'Letra con sombra doble, como un cartel antiguo.' },
   { id: 'epic', name: 'Épico', hint: 'Como Cine, pero late al ritmo de la canción.' },
   { id: 'text', name: 'Solo texto', hint: 'Sin animaciones: solo se resalta la línea activa.' },
 ]
@@ -50,16 +54,16 @@ export const LYRIC_ANIMS: { id: string; name: string }[] = [
 ]
 
 export const LYRIC_FX: { id: string; name: string; glyph: string }[] = [
-  { id: 'none', name: 'Ninguno', glyph: '○' },
-  { id: 'electric', name: 'Electricidad', glyph: '⚡' },
-  { id: 'shock', name: 'Electrochoque', glyph: '🔌' },
-  { id: 'outlaw', name: 'Forajido', glyph: '🤠' },
-  { id: 'blood', name: 'Sangre', glyph: '🩸' },
-  { id: 'fire', name: 'Fuego', glyph: '🔥' },
-  { id: 'ice', name: 'Hielo', glyph: '❄️' },
-  { id: 'neon', name: 'Neón', glyph: '💡' },
-  { id: 'glitch', name: 'Glitch', glyph: '📺' },
-  { id: 'gold', name: 'Oro', glyph: '✨' },
+  { id: 'none', name: 'Ninguno', glyph: 'M12 20a8 8 0 100-16 8 8 0 000 16z' },
+  { id: 'electric', name: 'Electricidad', glyph: 'M13 3L5 14h6l-1 7 9-12h-6z' },
+  { id: 'shock', name: 'Electrochoque', glyph: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4' },
+  { id: 'outlaw', name: 'Forajido', glyph: 'M3 16c3 3 15 3 18 0M7 16l1-8c2-2 6-2 8 0l1 8' },
+  { id: 'blood', name: 'Sangre', glyph: 'M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z' },
+  { id: 'fire', name: 'Fuego', glyph: 'M12 3c1 5 6 6 6 12a6 6 0 01-12 0c0-3 2-4 2-6 2 1 3 2 3 4 2-2 2-6 1-10z' },
+  { id: 'ice', name: 'Hielo', glyph: 'M12 3v18M4 7l16 10M20 7L4 17' },
+  { id: 'neon', name: 'Neón', glyph: 'M9 18h6M10 21h4M12 3a6 6 0 00-3 11v2h6v-2a6 6 0 00-3-11z' },
+  { id: 'glitch', name: 'Glitch', glyph: 'M4 6h10M9 10h11M4 14h8M11 18h9' },
+  { id: 'gold', name: 'Oro', glyph: 'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z' },
 ]
 
 export const PRIME_ALBUM: { id: string; name: string }[] = [

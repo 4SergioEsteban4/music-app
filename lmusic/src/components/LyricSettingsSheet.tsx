@@ -34,7 +34,7 @@ export function LyricSettingsSheet({ onClose }: { onClose: () => void }) {
         <Picker
           label="Efecto de la letra"
           value={settings.lyricFx}
-          options={withAuto(LYRIC_FX.map((f) => ({ id: f.id, name: `${f.glyph}  ${f.name}` })))}
+          options={withAuto(LYRIC_FX.map((f) => ({ id: f.id, name: f.name, icon: f.glyph })))}
           onChange={(id) => update({ lyricFx: id })}
         />
         <label className="field">

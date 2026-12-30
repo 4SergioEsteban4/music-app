@@ -3318,3 +3318,27 @@
 .tuto-dots { display: flex; justify-content: center; gap: 8px; }
 .tuto-dots i { width: 8px; height: 8px; border-radius: 8px; background: var(--line); transition: width 0.3s; }
 .tuto-dots i.on { width: 24px; background: var(--accent); }
+
+/* estilos de letra */
+.style-karaoke .lyric-line.on {
+  opacity: 1;
+  text-shadow: none;
+}
+.style-karaoke .lyric-line.on .kw {
+  background-image: linear-gradient(90deg, var(--tint) var(--wf, 0%), rgba(255, 255, 255, 0.5) var(--wf, 0%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.style-bubble .lyric-line.on .txt { display: inline-block; padding: 4px 16px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
+.style-outline .lyric-line.on .txt { color: transparent; -webkit-text-stroke: 1.2px var(--accent); font-weight: 800; }
+.style-shadow .lyric-line.on .txt { text-shadow: 2px 2px 0 var(--accent), 4px 4px 0 rgba(0, 0, 0, 0.6); }
+.look-live-wrap { top: 0; z-index: 15; margin: 0 0 12px; padding: calc(var(--safe-top) + 6px) 16px 8px; }
+.look-live .cover-btn { padding: 0; border: 0; background: none; flex: none; width: auto; }
+.look-play { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); }
+.look-live .anim-beat .lyric-line.on { animation: look-beat 0.55s ease-out infinite; }
+@keyframes look-beat { 0% { transform: scale(1.1); } 100% { transform: scale(1); } }
+.look-kw { -webkit-background-clip: text; background-clip: text; animation: look-fill 0.4s both; }
+@keyframes look-fill { from { -webkit-text-fill-color: rgba(255, 255, 255, 0.5); } to { -webkit-text-fill-color: var(--accent); } }
+.opt-ico { margin-right: 8px; vertical-align: -5px; }
